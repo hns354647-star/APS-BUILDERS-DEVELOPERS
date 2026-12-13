@@ -54,8 +54,8 @@ function renderProjects() {
     card.setAttribute('aria-label', 'View project sheet for ' + project.name);
     card.setAttribute('aria-haspopup', 'dialog');
     card.innerHTML = '<span class="card-image ink-sheet"><img class="card-sketch" loading="lazy" width="600" height="400" alt=""><img class="ink-finish" loading="lazy" width="600" height="400" alt=""><span class="project-open">Open sheet</span></span><span class="project-meta"><span></span><span></span></span><strong class="card-title"></strong><span class="card-location"></span>';
-    $('.card-sketch', card).src = '/assets/sketch-' + project.image + '.webp';
-    $('.ink-finish', card).src = '/assets/' + project.image + '.webp';
+    $('.card-sketch', card).src = './assets/sketch-' + project.image + '.webp';
+    $('.ink-finish', card).src = './assets/' + project.image + '.webp';
     $('.project-meta span', card).textContent = project.category;
     $('.project-meta span:last-child', card).textContent = project.year || 'Featured';
     $('.card-title', card).textContent = project.name;
@@ -128,10 +128,10 @@ $('.sheet-jump',dialog).addEventListener('click',()=>{
 });
 function showProject(project) {
   currentProject=project.image;manualStep=1;
-  $('#project-sketch').src='/assets/sketch-'+project.image+'.webp';
+  $('#project-sketch').src='./assets/sketch-'+project.image+'.webp';
   $('.sheet-location',dialog).textContent=project.location;
   document.title=project.name+' — APS Builders & Developers';
-  $('#project-photo').src = '/assets/' + project.image + '.webp';
+  $('#project-photo').src = './assets/' + project.image + '.webp';
   $('#project-photo').alt = project.name + ' in ' + project.location;
   $('#project-name').textContent = project.name;
   $('#project-category').textContent = project.category;

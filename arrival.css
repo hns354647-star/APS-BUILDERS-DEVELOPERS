@@ -65,7 +65,7 @@
 .pixel-link{position:relative;isolation:isolate}
 .pixel-fill{display:none}
 @media(hover:hover) and (pointer:fine){
- .pixel-fill{display:grid;place-items:center;position:absolute;inset:0;pointer-events:none;color:var(--paper);background:var(--red-ink);mask:url('/assets/drawing-pixels.png') 0 0 / 100% 2000% no-repeat;image-rendering:pixelated;transition:mask-position .58s steps(19,end)}
+ .pixel-fill{display:grid;place-items:center;position:absolute;inset:0;pointer-events:none;color:var(--paper);background:var(--red-ink);mask:url('./public/assets/drawing-pixels.png') 0 0 / 100% 2000% no-repeat;image-rendering:pixelated;transition:mask-position .58s steps(19,end)}
  .bracket-link .pixel-fill{inset:3px 0}
  .pixel-link:hover .pixel-fill,.pixel-link:focus-visible .pixel-fill{mask-position:0 100%}
 }

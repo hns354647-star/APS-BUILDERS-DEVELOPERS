@@ -7,9 +7,17 @@ import {
   buildWhatsAppBookingUrl,
   buildCareerMailtoUrl,
 } from './studio-desk-logic.js';
+import {
+  buildVisitEmailPayload,
+  buildBookingEmailPayload,
+  buildCareerEmailPayload,
+  buildSubscribeEmailPayload,
+  sendAutoEmail,
+} from './auto-email.js';
 
 const BOOKINGS_KEY = 'aps_studio_bookings_v1';
 const CAREERS_KEY = 'aps_studio_careers_v1';
+const SUBSCRIBERS_KEY = 'aps_studio_subscribers_v1';
 const VISIT_NOTIFIED_KEY = 'aps_visit_notified_v1';
 
 function notifyWebsiteVisit() {
@@ -20,8 +28,9 @@ function notifyWebsiteVisit() {
     // Proceed even if sessionStorage is unavailable in private/sandboxed contexts
   }
 
-  const payload = {
+  const payload = buildVisitEmailPayload({
     path: `${window.location.pathname || '/'}${window.location.hash || ''}`,
+    url: window.location.href || '',
     referrer: document.referrer || '',
     screen:
       typeof window.screen !== 'undefined'
@@ -29,16 +38,9 @@ function notifyWebsiteVisit() {
         : '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
     language: navigator.language || '',
-  };
-
-  fetch('/api/notify/visit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    keepalive: true,
-  }).catch(() => {
-    // Ignore transient network errors silently
   });
+
+  sendAutoEmail(payload, { keepalive: true });
 }
 
 function readStoredList(key) {
@@ -264,32 +266,14 @@ function initStudioDesk() {
       submitBtn.textContent = 'Sending booking…';
     }
 
-    let record = null;
+    const record = createBookingRecord(payload);
     try {
-      const response = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await response.json().catch(() => null);
-      if (response.status === 400 && data?.errors) {
-        applyFormErrors(bookingForm, data.errors);
-        return;
-      }
-      if (response.ok && data?.record) {
-        record = data.record;
-      }
-    } catch {
-      // Fallback to local booking record if network is unreachable
+      await sendAutoEmail(buildBookingEmailPayload(record));
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = originalLabel;
       }
-    }
-
-    if (!record) {
-      record = createBookingRecord(payload);
     }
 
     bookings = [record, ...bookings];
@@ -450,32 +434,14 @@ function initStudioDesk() {
       submitBtn.textContent = 'Sending application…';
     }
 
-    let record = null;
+    const record = createCareerRecord(payload);
     try {
-      const response = await fetch('/api/careers', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await response.json().catch(() => null);
-      if (response.status === 400 && data?.errors) {
-        applyFormErrors(careerForm, data.errors);
-        return;
-      }
-      if (response.ok && data?.record) {
-        record = data.record;
-      }
-    } catch {
-      // Fallback to local application record if network is unreachable
+      await sendAutoEmail(buildCareerEmailPayload(record));
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = originalLabel;
       }
-    }
-
-    if (!record) {
-      record = createCareerRecord(payload);
     }
 
     applications = [record, ...applications];
@@ -507,23 +473,17 @@ function initFooterSubscribe() {
     status.textContent = 'Subscribing…';
 
     try {
-      const res = await fetch('/api/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      if (res.status === 400) {
-        status.textContent = 'Enter a valid email address.';
-        return;
-      }
-      input.value = '';
-      status.textContent = 'Subscribed to APS B&D updates.';
-    } catch {
-      input.value = '';
-      status.textContent = 'Subscribed to APS B&D updates.';
+      await sendAutoEmail(buildSubscribeEmailPayload(email));
     } finally {
       if (btn) btn.disabled = false;
     }
+
+    const subscribers = readStoredList(SUBSCRIBERS_KEY);
+    if (!subscribers.includes(email.toLowerCase())) {
+      writeStoredList(SUBSCRIBERS_KEY, [email.toLowerCase(), ...subscribers]);
+    }
+    input.value = '';
+    status.textContent = 'Subscribed to APS B&D updates.';
   });
 }
 

@@ -1,31 +1,24 @@
-# APS Builders & Developers
+# APS Builders & Developers (Alappuzha)
 
-A static architectural portfolio with an animated elevation, an interactive floor plan, a scroll-driven WebGL courtyard house, project sheets and the APS B&D footer.
+Static architectural portfolio, interactive floor-plan and 3D courtyard house study, project archive, Alappuzha site-visit booking desk, careers desk, and automatic email notifications — ready to host for free on GitHub Pages with no API keys or backend server.
 
-## Run locally
+## Deploy on GitHub Pages
 
-From this extracted folder, start a local server with Python 3.
+1. Push this repository to GitHub (default branch `main`).
+2. In your GitHub repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. The included workflow (`.github/workflows/deploy.yml`) builds `dist/` and publishes your site automatically on every push.
+
+## Automatic Email Notifications (`hns354647@gmail.com`)
+
+Website visits, bookings, career applications, and newsletter sign-ups are automatically emailed to `hns354647@gmail.com` via FormSubmit (`auto-email.js`) directly from the browser — no API keys or server required.
+
+**One-time activation:** The very first time someone opens the live GitHub Pages URL or submits a booking, FormSubmit sends a one-click confirmation email to `hns354647@gmail.com`. Click **Activate Form** once in that email, and all future visit and booking alerts will arrive automatically.
+
+## Run Locally
 
 ```sh
-python -m http.server 8000 --bind 127.0.0.1 --directory dist
+npm install
+npm run dev
 ```
 
-Open **http://127.0.0.1:8000/**. On Windows, you can substitute `py` for `python`. Open **http://127.0.0.1:8000/#signature** to go directly to the closing wordmark.
-
-## Edit the site
-
-| File | Contents |
-| --- | --- |
-| `dist/index.html` | Page structure, main copy, inline drawings and footer lettering |
-| `dist/app.js` | Project data, details, filters and navigation |
-| `dist/arrival.js` | Opening drawing, drafting rulers and ticker |
-| `dist/sequence.js` | Floor-plan and scroll sequencing |
-| `dist/folio-scenes.js` | Studio logo and portfolio motion |
-| `dist/field-studies.js` | Pinned process model and role-specific studio studies |
-| `dist/house-model.js` | WebGL house geometry and renderer |
-| `dist/motion.js` | Model stages and shared animation loop |
-| `dist/signature.js` | Footer ink animation and touch interaction |
-| `dist/*.css` | Site layout, typography, responsive rules and motion styling |
-| `dist/assets/` | APS mark, architecture imagery and drawing assets |
-
-To publish on a static web host, upload the contents of `dist/` and use `index.html` as the entry point. The project uses native browser modules and has no package installation or build step.
+Open **http://localhost:3000/**.

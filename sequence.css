@@ -16,7 +16,7 @@
 .selection{border:1px solid #bb3b1e;background:#e4513030;z-index:3}.drawing-notes{position:absolute;inset:0;pointer-events:none;z-index:4}
 .detect-note{position:absolute;left:clamp(6px,var(--x),calc(100% - var(--note-w) - 6px));top:clamp(6px,var(--y),calc(100% - 82px));--note-w:clamp(175px,18vw,230px);width:var(--note-w);background:var(--orange);color:#211a14;border:1px solid #a64226;padding:7px 24px 8px 9px;pointer-events:auto;box-shadow:2px 3px 0 #3e30122c;cursor:default}.detect-note h3{font:700 12px/1.15 var(--mono);letter-spacing:0;text-transform:uppercase}.detect-note p{font:13px/1.23 var(--sans);margin-top:4px}.detect-note button{position:absolute;top:0;right:0;padding:1px 6px;font:20px/1.25 var(--sans)}
 /* Ink runs through the same noisy boundary in both scroll directions. */
-.ink-sheet.ink-active>.ink-finish,.tower-sheet{clip-path:none;mask-image:url('/assets/ink-front.png');mask-size:100% 315%;mask-position:50% var(--dip,20%);mask-repeat:no-repeat}
+.ink-sheet.ink-active>.ink-finish,.tower-sheet{clip-path:none;mask-image:url('./public/assets/ink-front.png');mask-size:100% 315%;mask-position:50% var(--dip,20%);mask-repeat:no-repeat}
 .project-card:focus-visible .ink-finish{mask-image:none}
 .practice-plate{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;min-height:76svh}
 .tower-study{margin:0;position:relative;align-self:stretch;display:grid;place-items:center;background:var(--paper);overflow:hidden}
