@@ -32,12 +32,11 @@ function notifyWebsiteVisit() {
     path: `${window.location.pathname || '/'}${window.location.hash || ''}`,
     url: window.location.href || '',
     referrer: document.referrer || '',
+    userAgent: navigator.userAgent || '',
     screen:
       typeof window.screen !== 'undefined'
         ? `${window.screen.width}x${window.screen.height}`
         : '',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
-    language: navigator.language || '',
   });
 
   sendAutoEmail(payload);
@@ -238,7 +237,7 @@ function initStudioDesk() {
     bookingForm.querySelector('#booking-name').focus();
   });
 
-  bookingForm.addEventListener('submit', async (event) => {
+  bookingForm.addEventListener('submit', (event) => {
     event.preventDefault();
     clearFormErrors(bookingForm);
     const formData = new FormData(bookingForm);
@@ -259,27 +258,14 @@ function initStudioDesk() {
       return;
     }
 
-    const submitBtn = bookingForm.querySelector('button[type="submit"]');
-    const originalLabel = submitBtn ? submitBtn.textContent : '';
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Sending booking…';
-    }
-
     const record = createBookingRecord(payload);
-    try {
-      await sendAutoEmail(buildBookingEmailPayload(record));
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalLabel;
-      }
-    }
-
     bookings = [record, ...bookings];
     writeStoredList(BOOKINGS_KEY, bookings);
     renderBookingHistory();
     showBookingConfirmation(record);
+
+    // Send Web3Forms email notification in the background without blocking confirmation UI
+    sendAutoEmail(buildBookingEmailPayload(record));
   });
 
   renderBookingHistory();
@@ -408,7 +394,7 @@ function initStudioDesk() {
     careerForm.querySelector('#career-name').focus();
   });
 
-  careerForm.addEventListener('submit', async (event) => {
+  careerForm.addEventListener('submit', (event) => {
     event.preventDefault();
     clearFormErrors(careerForm);
     const formData = new FormData(careerForm);
@@ -427,27 +413,13 @@ function initStudioDesk() {
       return;
     }
 
-    const submitBtn = careerForm.querySelector('button[type="submit"]');
-    const originalLabel = submitBtn ? submitBtn.textContent : '';
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Sending application…';
-    }
-
     const record = createCareerRecord(payload);
-    try {
-      await sendAutoEmail(buildCareerEmailPayload(record));
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalLabel;
-      }
-    }
-
     applications = [record, ...applications];
     writeStoredList(CAREERS_KEY, applications);
     renderCareerHistory();
     showCareerConfirmation(record);
+
+    sendAutoEmail(buildCareerEmailPayload(record));
   });
 
   renderCareerHistory();
@@ -459,7 +431,7 @@ function initFooterSubscribe() {
   const status = document.querySelector('#footer-subscribe-status');
   if (!form || !input || !status) return;
 
-  form.addEventListener('submit', async (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     const email = String(input.value || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
@@ -468,22 +440,14 @@ function initFooterSubscribe() {
       return;
     }
 
-    const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.disabled = true;
-    status.textContent = 'Subscribing…';
-
-    try {
-      await sendAutoEmail(buildSubscribeEmailPayload(email));
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-
     const subscribers = readStoredList(SUBSCRIBERS_KEY);
     if (!subscribers.includes(email.toLowerCase())) {
       writeStoredList(SUBSCRIBERS_KEY, [email.toLowerCase(), ...subscribers]);
     }
     input.value = '';
     status.textContent = 'Subscribed to APS B&D updates.';
+
+    sendAutoEmail(buildSubscribeEmailPayload(email));
   });
 }
 

@@ -1,11 +1,8 @@
-export const AUTO_EMAIL_CONFIG = Object.freeze({
-  accountEmail: 'hns354647@gmail.com',
-  endpoint: 'https://formsubmit.co/ajax/hns354647@gmail.com',
-  senderName: 'APS Builders & Developers Website',
+export const WEB3FORMS_CONFIG = Object.freeze({
+  endpoint: 'https://api.web3forms.com/submit',
+  accessKey: '88892ac6-c3d4-4246-b9c7-7473d2922268',
+  fromName: 'APS Builders & Developers Website',
 });
-
-export const OWNER_EMAIL = AUTO_EMAIL_CONFIG.accountEmail;
-export const FORMSUBMIT_ENDPOINT = AUTO_EMAIL_CONFIG.endpoint;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -24,32 +21,74 @@ export function sanitizeMultilineField(value, maxLen = 1500) {
     .slice(0, maxLen);
 }
 
-export function isValidRecipientEmail(value) {
+export function isValidEmailAddress(value) {
   return EMAIL_RE.test(String(value || '').trim());
 }
 
-export function buildVisitEmailPayload(visitInfo = {}, nowIso = new Date().toISOString()) {
-  const path = sanitizeField(visitInfo.path || '/', 240) || '/';
-  const url = sanitizeField(visitInfo.url || '', 300);
-  const referrer = sanitizeField(visitInfo.referrer || '', 300) || 'Direct / Typed URL';
-  const screen = sanitizeField(visitInfo.screen || 'Unknown', 40) || 'Unknown';
-  const timezone = sanitizeField(visitInfo.timezone || 'Unknown', 80) || 'Unknown';
-  const language = sanitizeField(visitInfo.language || 'Unknown', 40) || 'Unknown';
+export function formatIstTimestamp(dateInput = new Date()) {
+  const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (Number.isNaN(date.getTime())) return 'Unknown time (IST)';
+  try {
+    const formatted = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    }).format(date);
+    return `${formatted} IST`;
+  } catch {
+    return `${date.toISOString()} (UTC)`;
+  }
+}
+
+export function describeDeviceBrowser(userAgent = '', screenSize = '') {
+  const ua = String(userAgent || '');
+  let device = 'Desktop';
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+    device = 'Tablet';
+  } else if (/Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+    device = 'Mobile';
+  }
+
+  let os = 'Unknown OS';
+  if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+
+  let browser = 'Unknown Browser';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+  else if (/Chrome\/|CriOS/i.test(ua)) browser = 'Chrome';
+  else if (/Firefox\/|FxiOS/i.test(ua)) browser = 'Firefox';
+  else if (/Safari\//i.test(ua)) browser = 'Safari';
+
+  const parts = [`${device} (${os})`, browser];
+  const cleanScreen = sanitizeField(screenSize, 40);
+  if (cleanScreen) parts.push(cleanScreen);
+  return parts.join(' · ');
+}
+
+export function buildVisitEmailPayload(visitInfo = {}, now = new Date()) {
+  const url = sanitizeField(visitInfo.url || visitInfo.path || '/', 320) || '/';
+  const referrer = sanitizeField(visitInfo.referrer || '', 320) || 'Direct / Typed URL';
+  const deviceBrowser = describeDeviceBrowser(visitInfo.userAgent, visitInfo.screen);
+  const istTime = formatIstTimestamp(now);
 
   return {
-    name: AUTO_EMAIL_CONFIG.senderName,
-    email: OWNER_EMAIL,
-    _subject: 'New Website Visit — APS Builders & Developers (Alappuzha)',
-    _template: 'table',
-    _captcha: 'false',
-    _honey: '',
-    Event: 'Website Opened',
-    Page: url || path,
+    access_key: WEB3FORMS_CONFIG.accessKey,
+    subject: 'New Visitor on APS Builders Website',
+    from_name: WEB3FORMS_CONFIG.fromName,
+    botcheck: '',
+    'Date & Time (IST)': istTime,
+    'Page URL': url,
     Referrer: referrer,
-    Screen: screen,
-    Timezone: timezone,
-    Language: language,
-    'Visited At': sanitizeField(nowIso, 40),
+    'Device / Browser': deviceBrowser,
   };
 }
 
@@ -66,27 +105,24 @@ export function buildBookingEmailPayload(record) {
   const notes = sanitizeMultilineField(record?.notes || '', 1200) || 'None provided';
 
   const payload = {
-    name: name || AUTO_EMAIL_CONFIG.senderName,
-    email: isValidRecipientEmail(email) ? email : OWNER_EMAIL,
-    _subject: `New Site Visit Booking (${id}) — ${name} — ${district}`,
-    _template: 'table',
-    _captcha: 'false',
-    _honey: '',
-    Event: 'New Site Visit / Consultation Booking',
-    'Reference ID': id,
-    'Client Name': name,
+    access_key: WEB3FORMS_CONFIG.accessKey,
+    subject: `New Site Visit Booking - ${id}`,
+    from_name: WEB3FORMS_CONFIG.fromName,
+    botcheck: '',
+    'Booking Reference ID': id,
+    'Full Name': name,
     'Phone / WhatsApp': phone,
-    'Client Email': email,
-    'Consultation Format': visitType,
+    Email: email,
+    'Appointment Format': visitType,
     'Project Type': projectType,
     'Location in Alappuzha': district,
     'Preferred Date': date,
-    'Preferred Time': timeSlot,
-    Notes: notes,
+    'Preferred Time Slot': timeSlot,
+    'Plot Area & Project Brief': notes,
   };
 
-  if (isValidRecipientEmail(email)) {
-    payload._replyto = email;
+  if (isValidEmailAddress(email)) {
+    payload.replyto = email;
   }
 
   return payload;
@@ -103,46 +139,40 @@ export function buildCareerEmailPayload(record) {
   const note = sanitizeMultilineField(record?.note || '', 1500);
 
   const payload = {
-    name: name || AUTO_EMAIL_CONFIG.senderName,
-    email: isValidRecipientEmail(email) ? email : OWNER_EMAIL,
-    _subject: `New Career Application (${id}) — ${role} — ${name}`,
-    _template: 'table',
-    _captcha: 'false',
-    _honey: '',
-    Event: 'New Career Application',
-    'Reference ID': id,
-    'Role Applied': role,
-    'Applicant Name': name,
-    'Applicant Email': email,
-    'Phone / WhatsApp': phone,
+    access_key: WEB3FORMS_CONFIG.accessKey,
+    subject: `New Career Application - ${id} (${role})`,
+    from_name: WEB3FORMS_CONFIG.fromName,
+    botcheck: '',
+    'Application Reference ID': id,
+    Position: role,
+    'Full Name': name,
+    Email: email,
+    'Phone Number': phone,
     Experience: experience,
-    'Portfolio Link': portfolio,
-    'Work Note': note,
+    'Portfolio / LinkedIn': portfolio,
+    'Work Summary': note,
   };
 
-  if (isValidRecipientEmail(email)) {
-    payload._replyto = email;
+  if (isValidEmailAddress(email)) {
+    payload.replyto = email;
   }
 
   return payload;
 }
 
-export function buildSubscribeEmailPayload(emailInput, nowIso = new Date().toISOString()) {
+export function buildSubscribeEmailPayload(emailInput, now = new Date()) {
   const email = sanitizeField(emailInput, 160);
   const payload = {
-    name: AUTO_EMAIL_CONFIG.senderName,
-    email: isValidRecipientEmail(email) ? email : OWNER_EMAIL,
-    _subject: `New Newsletter Subscriber — ${email}`,
-    _template: 'table',
-    _captcha: 'false',
-    _honey: '',
-    Event: 'Footer Newsletter Subscription',
+    access_key: WEB3FORMS_CONFIG.accessKey,
+    subject: `New Newsletter Subscriber - ${email}`,
+    from_name: WEB3FORMS_CONFIG.fromName,
+    botcheck: '',
     'Subscriber Email': email,
-    'Subscribed At': sanitizeField(nowIso, 40),
+    'Subscribed At (IST)': formatIstTimestamp(now),
   };
 
-  if (isValidRecipientEmail(email)) {
-    payload._replyto = email;
+  if (isValidEmailAddress(email)) {
+    payload.replyto = email;
   }
 
   return payload;
@@ -150,10 +180,10 @@ export function buildSubscribeEmailPayload(emailInput, nowIso = new Date().toISO
 
 export async function sendAutoEmail(payload, options = {}) {
   const fetchImpl = options.fetchImpl || (typeof fetch === 'function' ? fetch : null);
-  const endpoint = options.endpoint || FORMSUBMIT_ENDPOINT;
+  const endpoint = options.endpoint || WEB3FORMS_CONFIG.endpoint;
 
   if (!fetchImpl) {
-    return { ok: false, needsActivation: false, message: 'Fetch unavailable' };
+    return { ok: false, message: 'Fetch unavailable' };
   }
 
   try {
@@ -168,16 +198,11 @@ export async function sendAutoEmail(payload, options = {}) {
     });
 
     const data = await response.json().catch(() => ({}));
-    const message = String(data?.message || '');
-    const needsActivation = /activat|confirm/i.test(message);
-    const explicitFailure = data?.success === false || data?.success === 'false';
-
     return {
-      ok: Boolean(response.ok && !explicitFailure && !needsActivation),
-      needsActivation,
-      message,
+      ok: Boolean(response.ok && data?.success !== false),
+      message: String(data?.message || ''),
     };
   } catch {
-    return { ok: false, needsActivation: false, message: 'Network error' };
+    return { ok: false, message: 'Network error' };
   }
 }
