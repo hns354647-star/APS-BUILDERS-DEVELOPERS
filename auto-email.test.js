@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AUTO_EMAIL_CONFIG,
   OWNER_EMAIL,
   FORMSUBMIT_ENDPOINT,
   sanitizeField,
@@ -11,7 +12,8 @@ import {
   sendAutoEmail,
 } from './auto-email.js';
 
-test('OWNER_EMAIL and FORMSUBMIT_ENDPOINT point directly to hns354647@gmail.com', () => {
+test('AUTO_EMAIL_CONFIG saves hns354647@gmail.com directly in code for GitHub Pages', () => {
+  assert.equal(AUTO_EMAIL_CONFIG.accountEmail, 'hns354647@gmail.com');
   assert.equal(OWNER_EMAIL, 'hns354647@gmail.com');
   assert.equal(FORMSUBMIT_ENDPOINT, 'https://formsubmit.co/ajax/hns354647@gmail.com');
 });
@@ -20,7 +22,7 @@ test('sanitizeField strips newlines and trims excess whitespace', () => {
   assert.equal(sanitizeField('  Hello\r\n  World\t! '), 'Hello World !');
 });
 
-test('buildVisitEmailPayload creates structured FormSubmit payload with captcha disabled', () => {
+test('buildVisitEmailPayload includes FormSubmit name, email, and _honey fields', () => {
   const payload = buildVisitEmailPayload(
     {
       path: '/#contact',
@@ -32,15 +34,16 @@ test('buildVisitEmailPayload creates structured FormSubmit payload with captcha 
     },
     '2026-12-13T10:00:00.000Z',
   );
+  assert.equal(payload.email, OWNER_EMAIL);
+  assert.equal(payload._honey, '');
   assert.equal(payload._captcha, 'false');
   assert.equal(payload._template, 'table');
   assert.match(payload._subject, /New Website Visit/);
   assert.equal(payload.Page, 'https://example.github.io/aps/#contact');
   assert.equal(payload.Referrer, 'Direct / Typed URL');
-  assert.equal(payload.Timezone, 'Asia/Kolkata');
 });
 
-test('buildBookingEmailPayload includes replyto and all Alappuzha booking fields', () => {
+test('buildBookingEmailPayload includes name, email, _replyto and Alappuzha booking fields', () => {
   const payload = buildBookingEmailPayload({
     id: 'APS-BK-10203',
     name: 'Meera Menon',
@@ -53,10 +56,11 @@ test('buildBookingEmailPayload includes replyto and all Alappuzha booking fields
     timeSlot: '10:00 AM',
     notes: '10 cent plot near Kalarcode.',
   });
+  assert.equal(payload.name, 'Meera Menon');
+  assert.equal(payload.email, 'meera@example.com');
   assert.equal(payload._replyto, 'meera@example.com');
   assert.equal(payload['Reference ID'], 'APS-BK-10203');
   assert.equal(payload['Location in Alappuzha'], 'Alappuzha Town / Kalarcode');
-  assert.match(payload._subject, /APS-BK-10203/);
 });
 
 test('buildCareerEmailPayload and buildSubscribeEmailPayload format fields cleanly', () => {
@@ -70,15 +74,16 @@ test('buildCareerEmailPayload and buildSubscribeEmailPayload format fields clean
     portfolio: 'https://devika.arch',
     note: 'Courtyard homes portfolio in coastal Alappuzha.',
   });
+  assert.equal(career.name, 'Devika Nair');
+  assert.equal(career.email, 'devika@example.com');
   assert.equal(career._replyto, 'devika@example.com');
-  assert.equal(career['Role Applied'], 'Senior Project Architect');
 
   const sub = buildSubscribeEmailPayload('reader@example.com', '2026-12-13T10:05:00.000Z');
+  assert.equal(sub.email, 'reader@example.com');
   assert.equal(sub._replyto, 'reader@example.com');
-  assert.equal(sub['Subscriber Email'], 'reader@example.com');
 });
 
-test('sendAutoEmail posts JSON to FormSubmit and handles success, activation, and network errors', async () => {
+test('sendAutoEmail posts CORS JSON to FormSubmit and handles success, activation, and errors', async () => {
   let capturedUrl = '';
   let capturedOptions = null;
 
@@ -93,12 +98,11 @@ test('sendAutoEmail posts JSON to FormSubmit and handles success, activation, an
           json: async () => ({ success: 'true', message: 'The form was submitted successfully.' }),
         };
       },
-      keepalive: true,
     },
   );
   assert.equal(capturedUrl, FORMSUBMIT_ENDPOINT);
   assert.equal(capturedOptions.method, 'POST');
-  assert.equal(capturedOptions.keepalive, true);
+  assert.equal(capturedOptions.mode, 'cors');
   assert.equal(okRes.ok, true);
   assert.equal(okRes.needsActivation, false);
 

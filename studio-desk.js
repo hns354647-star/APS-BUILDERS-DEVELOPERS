@@ -40,7 +40,7 @@ function notifyWebsiteVisit() {
     language: navigator.language || '',
   });
 
-  sendAutoEmail(payload, { keepalive: true });
+  sendAutoEmail(payload);
 }
 
 function readStoredList(key) {
